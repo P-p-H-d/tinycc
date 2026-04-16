@@ -79,6 +79,7 @@
      DEF(TOK_ELIF, "elif")
      DEF(TOK_ENDIF, "endif")
      DEF(TOK_DEFINED, "defined")
+     DEF(TOK__Define, "_Define")
      DEF(TOK_UNDEF, "undef")
      DEF(TOK_ERROR, "error")
      DEF(TOK_WARNING, "warning")

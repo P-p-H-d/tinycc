@@ -3530,10 +3530,44 @@ static int macro_subst(
     return nosubst;
 }
 
+/* handle _Define("...") as a dynamic #define directive */
+static void pp_define_operator(void)
+{
+    int len;
+
+    next();
+    if (tok != '(')
+        expect("'(' after _Define");
+
+    next();
+    if (tok == TOK_PPSTR)
+        parse_string(tokc.str.data, tokc.str.size - 1);
+    if (tok != TOK_STR)
+        expect("string literal in _Define");
+
+    len = tokc.str.size - 1;
+
+    next();
+    if (tok != ')')
+        expect("')'");
+
+    tcc_open_bf(tcc_state, "<_Define>", len + 1);
+    memcpy(file->buffer, tokc.str.data, len);
+    file->buffer[len] = '\n';
+
+    next_nomacro();
+    if (tok == TOK_LINEFEED || tok == TOK_EOF)
+        tcc_error("_Define() expects a macro definition");
+    parse_define();
+
+    tcc_close();
+}
+
 /* return next token with macro substitution */
 ST_FUNC void next(void)
 {
     int t;
+next_token:
     while (macro_ptr) {
 redo:
         t = *macro_ptr;
@@ -3559,6 +3593,10 @@ redo:
             }
         }
         tok = t;
+        if (tok == TOK__Define && (parse_flags & PARSE_FLAG_PREPROCESS)) {
+            pp_define_operator();
+            goto next_token;
+        }
         return;
     }
 
@@ -3573,6 +3611,10 @@ redo:
             tok_str_add(&tokstr_buf, 0);
             begin_macro(&tokstr_buf, 0);
             goto redo;
+        }
+        if (t == TOK__Define) {
+            pp_define_operator();
+            goto next_token;
         }
         return;
     }
